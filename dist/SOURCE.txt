@@ -4,8 +4,11 @@ Source code
 ScummVM: https://github.com/scummvm/scummvm, commit 55895ab0d3488bd574a5f36fa9faa660a93a5d15
 Patch:   patches/scummvm-sci-hd-video.patch in
          https://github.com/DShaience/GabrielKnight2-Remaster
-Build:   scripts/build-scummvm.sh in the same repo (MSYS2 UCRT64)
+         (a copy is in the source folder next to this file)
+Build:   scripts/build-scummvm.sh in the same repo (MSYS2 UCRT64), also in the source folder
 
-The DLLs are the MSYS2 UCRT64 packages they come from (FFmpeg, SDL2 and their
-dependencies); their sources are at https://packages.msys2.org/ and
-https://github.com/msys2/MINGW-packages.
+The DLLs come from MSYS2 UCRT64 packages (FFmpeg, SDL and their dependencies).
+library-sources.txt lists each package and version. Their sources are published by
+MSYS2 at https://repo.msys2.org/mingw/sources/ and https://github.com/msys2/MINGW-packages,
+and we keep a copy of the exact source packages of this build: download
+ScummVM-GK2-HD-<version>-win64-library-sources.zip from the same place as this build.

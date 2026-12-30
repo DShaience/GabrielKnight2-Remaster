@@ -86,5 +86,12 @@ Built on [ScummVM](https://www.scummvm.org/) and [FFmpeg](https://ffmpeg.org/).
 
 The patch and the scripts in this repo are under the GPL-3.0 (see [LICENSE](LICENSE)), like ScummVM.
 
+The Windows download is an **unofficial build of ScummVM**, modified by this project (one patch to the SCI
+engine). It is not made or supported by the ScummVM team: please report problems
+[here](https://github.com/DShaience/GabrielKnight2-Remaster/issues), not to ScummVM. Its complete source is
+the ScummVM commit in [manifest.json](manifest.json), the patch and the build script in this repo, and the
+source packages of the bundled libraries (FFmpeg, SDL and their dependencies), published as
+`ScummVM-GK2-HD-<version>-win64-library-sources.zip` next to the build.
+
 This is an unofficial fan project, not affiliated with Sierra, Activision or the game's authors. It contains
 no game data: you need your own copy of the game.
