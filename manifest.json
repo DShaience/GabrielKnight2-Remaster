@@ -1,0 +1,48 @@
+{
+  "name": "Gabriel Knight 2 HD movie remaster",
+  "version": "0.1.0",
+  "status": "pre-release: the patched ScummVM is ready, the video pack is still in production",
+  "game": {
+    "title": "The Beast Within: A Gabriel Knight Mystery",
+    "scummvm_id": "gk2",
+    "tested_release": "Steam (English)",
+    "required_files": ["RESSCI.000", "RESMAP.000", "RESOURCE.AUD", "MOVIES/"],
+    "movie_dir": "MOVIES",
+    "movie_ext": ".VMD",
+    "movie_count": 763
+  },
+  "scummvm": {
+    "base_commit": "55895ab0d3488bd574a5f36fa9faa660a93a5d15",
+    "patch": "patches/scummvm-sci-hd-video.patch",
+    "patch_sha256": "58d757059b33258da703e6d3fd783fe842e32243955c4b5e12a1e419097148d1",
+    "build_script": "scripts/build-scummvm.sh",
+    "cxxflags": "-DUSE_SCI_HD_VIDEO",
+    "configure_flags": ["--disable-all-engines", "--enable-engine=sci,sci32", "--enable-release", "--disable-detection-full"],
+    "ffmpeg_libraries": ["libavformat", "libavcodec", "libswscale", "libavutil"]
+  },
+  "hd_video": {
+    "default_dir": "<game folder>/MOVIES_HD",
+    "file_name": "<VMD number>.mp4",
+    "extensions": [".mp4", ".mkv", ".mov", ".webm"],
+    "config_keys": {
+      "hd_video_path": "folder with the HD files; default <game folder>/MOVIES_HD",
+      "enable_hd_video": "false switches all HD files off; default true"
+    }
+  },
+  "downloads": {
+    "scummvm_windows": {
+      "status": "not released yet",
+      "file": "ScummVM-GK2-HD-0.1.0-win64.zip",
+      "url": null,
+      "sha256": null,
+      "size_bytes": null
+    },
+    "video_pack": {
+      "status": "in production",
+      "version": null,
+      "unpacks_to": "MOVIES_HD",
+      "checksums": "SHA256SUMS (per movie file, in the pack)",
+      "parts": []
+    }
+  }
+}

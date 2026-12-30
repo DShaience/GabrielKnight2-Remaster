@@ -1,0 +1,5 @@
+# Patches and shell scripts must keep LF endings, or they stop applying / running.
+*.patch -text
+*.sh text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf

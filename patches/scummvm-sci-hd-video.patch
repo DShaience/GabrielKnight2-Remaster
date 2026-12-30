@@ -1,0 +1,617 @@
+diff --git a/engines/sci/graphics/hdvideo32.cpp b/engines/sci/graphics/hdvideo32.cpp
+new file mode 100644
+index 00000000000..05f5ae5f55e
+--- /dev/null
++++ b/engines/sci/graphics/hdvideo32.cpp
+@@ -0,0 +1,353 @@
++/* ScummVM - Graphic Adventure Engine
++ *
++ * ScummVM is the legal property of its developers, whose names
++ * are too numerous to list here. Please refer to the COPYRIGHT
++ * file distributed with this source distribution.
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++ *
++ */
++
++// FFmpeg headers pull in stdio and friends
++#define FORBIDDEN_SYMBOL_ALLOW_ALL
++
++#include "sci/graphics/hdvideo32.h"
++
++#ifdef USE_SCI_HD_VIDEO
++
++extern "C" {
++#include <libavcodec/avcodec.h>
++#include <libavformat/avformat.h>
++#include <libavutil/imgutils.h>
++#include <libswscale/swscale.h>
++}
++
++// FFmpeg's little-endian MKTAG clashes with ScummVM's
++#undef MKTAG
++
++#include "common/config-manager.h"
++#include "common/fs.h"
++#include "common/system.h"
++#include "common/textconsole.h"
++#include "graphics/surface.h"
++
++namespace Sci {
++
++namespace {
++
++const char *const kReplacementDir = "MOVIES_HD";
++const char *const kReplacementExtensions[] = { ".mp4", ".mkv", ".mov", ".webm" };
++
++/**
++ * Finds the FFmpeg pixel format whose memory layout matches the given
++ * ScummVM pixel format, or AV_PIX_FMT_NONE if a conversion is required.
++ */
++AVPixelFormat avFormatFor(const Graphics::PixelFormat &format) {
++#ifdef SCUMM_LITTLE_ENDIAN
++	if (format == Graphics::PixelFormat(4, 8, 8, 8, 8, 0, 8, 16, 24)) return AV_PIX_FMT_RGBA;
++	if (format == Graphics::PixelFormat(4, 8, 8, 8, 8, 16, 8, 0, 24)) return AV_PIX_FMT_BGRA;
++	if (format == Graphics::PixelFormat(4, 8, 8, 8, 8, 8, 16, 24, 0)) return AV_PIX_FMT_ARGB;
++	if (format == Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0)) return AV_PIX_FMT_ABGR;
++#endif
++	return AV_PIX_FMT_NONE;
++}
++
++// Fallback intermediate format, converted to the overlay format afterwards
++const Graphics::PixelFormat kRGBA8888(4, 8, 8, 8, 8, 0, 8, 16, 24);
++
++} // End of anonymous namespace
++
++HDVideoOverlay::HDVideoOverlay() :
++	_formatContext(nullptr),
++	_codecContext(nullptr),
++	_swsContext(nullptr),
++	_packet(nullptr),
++	_pendingFrame(nullptr),
++	_currentFrame(nullptr),
++	_streamIndex(-1),
++	_timeBase(0),
++	_startTime(0),
++	_duration(0),
++	_pendingTime(0),
++	_hasPending(false),
++	_hasCurrent(false),
++	_flushed(false),
++	_endOfStream(false),
++	_overlayShown(false) {}
++
++HDVideoOverlay::~HDVideoOverlay() {
++	close();
++}
++
++bool HDVideoOverlay::open(const Common::Path &vmdFileName) {
++	close();
++
++	if (ConfMan.hasKey("enable_hd_video") && !ConfMan.getBool("enable_hd_video")) {
++		return false;
++	}
++
++	Common::String baseName = vmdFileName.baseName();
++	const size_t dot = baseName.findLastOf('.');
++	if (dot != Common::String::npos) {
++		baseName = Common::String(baseName.c_str(), dot);
++	}
++
++	// "hd_video_path" lets replacements live outside the game directory
++	const Common::FSNode dir = ConfMan.hasKey("hd_video_path") ?
++		Common::FSNode(ConfMan.getPath("hd_video_path")) :
++		Common::FSNode(ConfMan.getPath("path")).getChild(kReplacementDir);
++	if (!dir.isDirectory()) {
++		return false;
++	}
++
++	Common::String fileName;
++	for (uint i = 0; i < ARRAYSIZE(kReplacementExtensions); ++i) {
++		const Common::FSNode node = dir.getChild(baseName + kReplacementExtensions[i]);
++		if (node.exists()) {
++			fileName = node.getPath().toString();
++			break;
++		}
++	}
++	if (fileName.empty()) {
++		return false;
++	}
++
++	if (avformat_open_input(&_formatContext, fileName.c_str(), nullptr, nullptr) < 0) {
++		warning("HD video: could not open %s", fileName.c_str());
++		_formatContext = nullptr;
++		return false;
++	}
++
++	if (avformat_find_stream_info(_formatContext, nullptr) < 0) {
++		warning("HD video: no stream info in %s", fileName.c_str());
++		close();
++		return false;
++	}
++
++	const AVCodec *codec = nullptr;
++	_streamIndex = av_find_best_stream(_formatContext, AVMEDIA_TYPE_VIDEO, -1, -1, &codec, 0);
++	if (_streamIndex < 0 || !codec) {
++		warning("HD video: no decodable video stream in %s", fileName.c_str());
++		close();
++		return false;
++	}
++
++	const AVStream *stream = _formatContext->streams[_streamIndex];
++	_codecContext = avcodec_alloc_context3(codec);
++	avcodec_parameters_to_context(_codecContext, stream->codecpar);
++	_codecContext->thread_count = 0;
++	if (avcodec_open2(_codecContext, codec, nullptr) < 0) {
++		warning("HD video: could not open %s decoder for %s", codec->name, fileName.c_str());
++		close();
++		return false;
++	}
++
++	_timeBase = av_q2d(stream->time_base);
++	_startTime = stream->start_time != AV_NOPTS_VALUE ? stream->start_time * _timeBase : 0;
++	if (stream->duration != AV_NOPTS_VALUE) {
++		_duration = stream->duration * _timeBase;
++	} else {
++		_duration = (double)_formatContext->duration / AV_TIME_BASE;
++	}
++
++	_packet = av_packet_alloc();
++	_pendingFrame = av_frame_alloc();
++	_currentFrame = av_frame_alloc();
++
++	debug(1, "HD video: playing %s (%dx%d %s, %.2fs) for %s", fileName.c_str(),
++		  _codecContext->width, _codecContext->height, codec->name, _duration,
++		  vmdFileName.toString().c_str());
++	return true;
++}
++
++void HDVideoOverlay::close() {
++	if (_overlayShown) {
++		g_system->clearOverlay();
++		g_system->hideOverlay();
++		_overlayShown = false;
++	}
++
++	sws_freeContext(_swsContext);
++	_swsContext = nullptr;
++	av_frame_free(&_pendingFrame);
++	av_frame_free(&_currentFrame);
++	av_packet_free(&_packet);
++	avcodec_free_context(&_codecContext);
++	if (_formatContext) {
++		avformat_close_input(&_formatContext);
++	}
++
++	_streamIndex = -1;
++	_hasPending = false;
++	_hasCurrent = false;
++	_flushed = false;
++	_endOfStream = false;
++	_lastDstRect = Common::Rect();
++	_buffer.clear();
++}
++
++bool HDVideoOverlay::decodeNextFrame() {
++	for (;;) {
++		const int result = avcodec_receive_frame(_codecContext, _pendingFrame);
++		if (result == 0) {
++			const int64 pts = _pendingFrame->best_effort_timestamp;
++			_pendingTime = pts != AV_NOPTS_VALUE ? pts * _timeBase - _startTime : 0;
++			return true;
++		}
++		if (result != AVERROR(EAGAIN) || _flushed) {
++			return false;
++		}
++
++		// Decoder wants more input
++		if (av_read_frame(_formatContext, _packet) < 0) {
++			avcodec_send_packet(_codecContext, nullptr);
++			_flushed = true;
++			continue;
++		}
++		if (_packet->stream_index == _streamIndex) {
++			avcodec_send_packet(_codecContext, _packet);
++		}
++		av_packet_unref(_packet);
++	}
++}
++
++void HDVideoOverlay::update(double progress, const Common::Rect &gameRect) {
++	if (!isOpen()) {
++		return;
++	}
++
++	// Advance to the latest frame that is due at this playback position
++	const double targetTime = progress * _duration;
++	bool newFrame = false;
++	while (!_endOfStream) {
++		if (!_hasPending) {
++			if (!decodeNextFrame()) {
++				_endOfStream = true;
++				break;
++			}
++			_hasPending = true;
++		}
++
++		if (_pendingTime > targetTime + 0.001) {
++			break;
++		}
++
++		av_frame_unref(_currentFrame);
++		av_frame_move_ref(_currentFrame, _pendingFrame);
++		_hasPending = false;
++		_hasCurrent = true;
++		newFrame = true;
++	}
++
++	// The GUI (e.g. the ScummVM menu) takes over the overlay and hides it
++	// when it closes, so reclaim it whenever it is not visible
++	if (!g_system->isOverlayVisible()) {
++		g_system->showOverlay(false);
++		g_system->clearOverlay();
++		_overlayShown = true;
++		_overlayFormat = g_system->getOverlayFormat();
++		_lastDstRect = Common::Rect();
++	}
++
++	const Common::Rect dstRect = gameToOverlay(gameRect);
++	if (_hasCurrent && !dstRect.isEmpty() && (newFrame || dstRect != _lastDstRect)) {
++		if (dstRect != _lastDstRect) {
++			// Window was resized; remove the frame drawn at the old size
++			g_system->clearOverlay();
++		}
++		present(dstRect);
++		_lastDstRect = dstRect;
++	}
++}
++
++Common::Rect HDVideoOverlay::gameToOverlay(const Common::Rect &gameRect) const {
++	const double gameWidth = g_system->getWidth();
++	const double gameHeight = g_system->getHeight();
++	const double overlayWidth = g_system->getOverlayWidth();
++	const double overlayHeight = g_system->getOverlayHeight();
++
++	// Mirrors how the backend places the game screen inside the window. The
++	// backend does not expose its game rect, so this follows the stretch
++	// mode setting; "fit" (the default) is the mode this was tested with.
++	const Common::String stretchMode = ConfMan.get("stretch_mode");
++	double scaleX, scaleY;
++	if (stretchMode == "stretch") {
++		scaleX = overlayWidth / gameWidth;
++		scaleY = overlayHeight / gameHeight;
++	} else if (stretchMode == "center") {
++		scaleX = scaleY = 1.0;
++	} else if (stretchMode == "pixel-perfect" || stretchMode == "even-pixels") {
++		scaleX = scaleY = MAX<int>(1, (int)MIN(overlayWidth / gameWidth, overlayHeight / gameHeight));
++	} else {
++		scaleX = scaleY = MIN(overlayWidth / gameWidth, overlayHeight / gameHeight);
++	}
++
++	const double offsetX = (overlayWidth - gameWidth * scaleX) / 2;
++	const double offsetY = (overlayHeight - gameHeight * scaleY) / 2;
++
++	Common::Rect rect((int16)(offsetX + gameRect.left * scaleX + 0.5),
++					  (int16)(offsetY + gameRect.top * scaleY + 0.5),
++					  (int16)(offsetX + gameRect.right * scaleX + 0.5),
++					  (int16)(offsetY + gameRect.bottom * scaleY + 0.5));
++	rect.clip(Common::Rect((int16)overlayWidth, (int16)overlayHeight));
++	return rect;
++}
++
++void HDVideoOverlay::present(const Common::Rect &dstRect) {
++	const int width = dstRect.width();
++	const int height = dstRect.height();
++
++	AVPixelFormat dstFormat = avFormatFor(_overlayFormat);
++	const bool needsConversion = (dstFormat == AV_PIX_FMT_NONE);
++	if (needsConversion) {
++		dstFormat = AV_PIX_FMT_RGBA;
++	}
++
++	_swsContext = sws_getCachedContext(_swsContext,
++		_currentFrame->width, _currentFrame->height, (AVPixelFormat)_currentFrame->format,
++		width, height, dstFormat, SWS_BICUBIC, nullptr, nullptr, nullptr);
++	if (!_swsContext) {
++		warning("HD video: could not create scaler");
++		return;
++	}
++
++	// Honour the source's colour matrix and range; upscaled HD encodes are
++	// normally tagged BT.709 limited range
++	const int colorspace = _currentFrame->colorspace == AVCOL_SPC_BT709 ? SWS_CS_ITU709 : SWS_CS_DEFAULT;
++	const int srcRange = _currentFrame->color_range == AVCOL_RANGE_JPEG ? 1 : 0;
++	sws_setColorspaceDetails(_swsContext, sws_getCoefficients(colorspace), srcRange,
++		sws_getCoefficients(SWS_CS_DEFAULT), 1, 0, 1 << 16, 1 << 16);
++
++	const int pitch = width * 4;
++	_buffer.resize(pitch * height);
++	uint8 *dstData[4] = { _buffer.data(), nullptr, nullptr, nullptr };
++	int dstLinesize[4] = { pitch, 0, 0, 0 };
++	sws_scale(_swsContext, _currentFrame->data, _currentFrame->linesize, 0, _currentFrame->height, dstData, dstLinesize);
++
++	if (!needsConversion) {
++		g_system->copyRectToOverlay(_buffer.data(), pitch, dstRect.left, dstRect.top, width, height);
++		return;
++	}
++
++	Graphics::Surface rgba;
++	rgba.init(width, height, pitch, _buffer.data(), kRGBA8888);
++	Graphics::Surface *converted = rgba.convertTo(_overlayFormat);
++	g_system->copyRectToOverlay(converted->getPixels(), converted->pitch, dstRect.left, dstRect.top, width, height);
++	converted->free();
++	delete converted;
++}
++
++} // End of namespace Sci
++
++#endif // USE_SCI_HD_VIDEO
+diff --git a/engines/sci/graphics/hdvideo32.h b/engines/sci/graphics/hdvideo32.h
+new file mode 100644
+index 00000000000..a28d998d9c1
+--- /dev/null
++++ b/engines/sci/graphics/hdvideo32.h
+@@ -0,0 +1,119 @@
++/* ScummVM - Graphic Adventure Engine
++ *
++ * ScummVM is the legal property of its developers, whose names
++ * are too numerous to list here. Please refer to the COPYRIGHT
++ * file distributed with this source distribution.
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++ *
++ */
++
++#ifndef SCI_GRAPHICS_HDVIDEO32_H
++#define SCI_GRAPHICS_HDVIDEO32_H
++
++#ifdef USE_SCI_HD_VIDEO
++
++#include "common/array.h"
++#include "common/path.h"
++#include "common/rect.h"
++#include "graphics/pixelformat.h"
++
++struct AVCodecContext;
++struct AVFormatContext;
++struct AVFrame;
++struct AVPacket;
++struct SwsContext;
++
++namespace Sci {
++
++/**
++ * Plays a high-resolution replacement for a VMD on the backend overlay layer.
++ *
++ * The original VMD keeps playing underneath and stays the master clock: it
++ * still drives audio, frame numbers, script yields and palettes, so game logic
++ * is unaffected. This class only picks the replacement frame matching the
++ * VMD's playback position and draws it, at the window's native resolution, on
++ * top of the game screen.
++ *
++ * Replacements are looked up as <game dir>/MOVIES_HD/<vmd name>.{mp4,mkv,mov,webm},
++ * or in the directory set by the "hd_video_path" config key, and may use any
++ * resolution, frame rate or codec FFmpeg can decode. Their
++ * duration is mapped proportionally onto the VMD's duration.
++ */
++class HDVideoOverlay {
++public:
++	HDVideoOverlay();
++	~HDVideoOverlay();
++
++	/**
++	 * Opens the replacement for the given VMD, if one exists.
++	 */
++	bool open(const Common::Path &vmdFileName);
++
++	void close();
++
++	bool isOpen() const { return _formatContext != nullptr; }
++
++	/**
++	 * Shows the replacement frame for the given playback position.
++	 *
++	 * @param progress  position in the master video, from 0 to 1
++	 * @param gameRect  the video's draw rect in game screen coordinates
++	 */
++	void update(double progress, const Common::Rect &gameRect);
++
++private:
++	AVFormatContext *_formatContext;
++	AVCodecContext *_codecContext;
++	SwsContext *_swsContext;
++	AVPacket *_packet;
++	AVFrame *_pendingFrame;
++	AVFrame *_currentFrame;
++
++	int _streamIndex;
++	double _timeBase;
++	double _startTime;
++	double _duration;
++	double _pendingTime;
++	bool _hasPending;
++	bool _hasCurrent;
++	bool _flushed;
++	bool _endOfStream;
++
++	bool _overlayShown;
++	Common::Rect _lastDstRect;
++	Graphics::PixelFormat _overlayFormat;
++	Common::Array<byte> _buffer;
++
++	/**
++	 * Decodes the next frame into _pendingFrame. Returns false at end of stream.
++	 */
++	bool decodeNextFrame();
++
++	/**
++	 * Maps a rect in game screen coordinates to overlay coordinates.
++	 */
++	Common::Rect gameToOverlay(const Common::Rect &gameRect) const;
++
++	/**
++	 * Scales the current frame into the given overlay rect and draws it.
++	 */
++	void present(const Common::Rect &dstRect);
++};
++
++} // End of namespace Sci
++
++#endif // USE_SCI_HD_VIDEO
++
++#endif // SCI_GRAPHICS_HDVIDEO32_H
+diff --git a/engines/sci/graphics/video32.cpp b/engines/sci/graphics/video32.cpp
+index 577cc5ceb00..70b5e188307 100644
+--- a/engines/sci/graphics/video32.cpp
++++ b/engines/sci/graphics/video32.cpp
+@@ -175,6 +175,8 @@ VideoPlayer::EventFlags VideoPlayer::playUntilEvent(const EventFlags flags, cons
+ 			break;
+ 		}
+ 
++		onPlaybackTick();
++
+ 		// Only call to update the screen after the event check, otherwise
+ 		// whatever the game scripts try to change when the player yields to
+ 		// them will not make it into the hardware buffer until the next tick
+@@ -639,6 +641,10 @@ VMDPlayer::IOStatus VMDPlayer::open(const Common::Path &fileName, const OpenFlag
+ 		Common::Path subtitlesName(fileName.append(".srt"));
+ 		_subtitles.loadSRTFile(subtitlesName);
+ 
++#ifdef USE_SCI_HD_VIDEO
++		_hdVideo.open(fileName);
++#endif
++
+ 		return kIOSuccess;
+ 	}
+ 
+@@ -686,6 +692,10 @@ VMDPlayer::IOStatus VMDPlayer::close() {
+ 		return kIOSuccess;
+ 	}
+ 
++#ifdef USE_SCI_HD_VIDEO
++	_hdVideo.close();
++#endif
++
+ 	if (_isInitialized) {
+ 		if (_isComposited) {
+ 			closeComposited();
+@@ -834,6 +844,30 @@ VMDPlayer::EventFlags VMDPlayer::checkForEvent(const EventFlags flags) {
+ 	return kEventFlagNone;
+ }
+ 
++void VMDPlayer::onPlaybackTick() {
++#ifdef USE_SCI_HD_VIDEO
++	if (!_hdVideo.isOpen()) {
++		return;
++	}
++
++	// Position by elapsed time so that higher frame rate replacements play
++	// smoothly, but never leave the interval of the VMD frame on screen, so
++	// the replacement cannot drift away from the original
++	const uint32 durationMs = _decoder->getDuration().msecs();
++	const double frameCount = _decoder->getFrameCount();
++	const int currentFrame = _decoder->getCurFrame();
++	double progress = durationMs ? (double)_decoder->getTime() / durationMs : 0;
++	if (frameCount > 0) {
++		progress = CLIP(progress, currentFrame / frameCount, (currentFrame + 1) / frameCount);
++	}
++	if (_decoder->endOfVideo()) {
++		progress = 1.0;
++	}
++
++	_hdVideo.update(CLIP(progress, 0.0, 1.0), _drawRect);
++#endif
++}
++
+ int16 VMDPlayer::addBlob(int16 blockSize, int16 top, int16 left, int16 bottom, int16 right) {
+ 	if (_blobs.size() >= kMaxBlobs) {
+ 		return -1;
+diff --git a/engines/sci/graphics/video32.h b/engines/sci/graphics/video32.h
+index 58e8dfe72cf..edb9223a345 100644
+--- a/engines/sci/graphics/video32.h
++++ b/engines/sci/graphics/video32.h
+@@ -28,6 +28,7 @@
+ #include "common/rect.h"          // for Rect
+ #include "common/scummsys.h"      // for int16, uint8, uint16, int32
+ #include "sci/engine/vm_types.h"  // for reg_t
++#include "sci/graphics/hdvideo32.h" // for HDVideoOverlay
+ #include "sci/video/robot_decoder.h" // for RobotDecoder
+ #include "sci/sound/audio32.h"    // for Audio32::kMaxVolume
+ #include "video/avi_decoder.h"    // for AVIDecoder::setVolume
+@@ -137,6 +138,12 @@ protected:
+ 	 */
+ 	virtual EventFlags checkForEvent(const EventFlags flags);
+ 
++	/**
++	 * Called once per iteration of the playback loop, before the screen is
++	 * updated, regardless of whether a new frame was rendered.
++	 */
++	virtual void onPlaybackTick() {}
++
+ 	/**
+ 	 * Submits a palette from the video to the system.
+ 	 */
+@@ -415,6 +422,14 @@ private:
+ 
+ 	EventFlags playUntilEvent(const EventFlags flags, const uint32 = 0xFFFFFFFF) override;
+ 	EventFlags checkForEvent(const EventFlags flags) override;
++	void onPlaybackTick() override;
++
++#ifdef USE_SCI_HD_VIDEO
++	/**
++	 * High-resolution replacement drawn on top of the VMD, if one exists.
++	 */
++	HDVideoOverlay _hdVideo;
++#endif
+ 
+ #pragma mark -
+ #pragma mark VMDPlayer - Rendering
+@@ -537,6 +552,14 @@ private:
+ 			return false;
+ 		}
+ 
++#ifdef USE_SCI_HD_VIDEO
++		// The replacement covers the video, so the hardware surface does not
++		// need to change format
++		if (_hdVideo.isOpen()) {
++			return false;
++		}
++#endif
++
+ 		return true;
+ 	}
+ 
+diff --git a/engines/sci/module.mk b/engines/sci/module.mk
+index 94d96a6e38f..da3f88ba42b 100644
+--- a/engines/sci/module.mk
++++ b/engines/sci/module.mk
+@@ -119,6 +119,7 @@ MODULE_OBJS += \
+ 	graphics/text32.o \
+ 	graphics/transitions32.o \
+ 	graphics/video32.o \
++	graphics/hdvideo32.o \
+ 	graphics/cursor32.o \
+ 	graphics/maccursor32.o \
+ 	sound/audio32.o \

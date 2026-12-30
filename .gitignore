@@ -1,0 +1,12 @@
+# Never commit game data or the video pack.
+MOVIES_HD/
+*.mp4
+*.mkv
+*.VMD
+# Local builds
+scummvm-src/
+dist/build/
+*.zip
+# Media is added only case by case, after the user approves it
+samples/
+session.txt
