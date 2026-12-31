@@ -4,7 +4,7 @@
 
 .EXAMPLE
   .\verify.ps1 -GameDir "C:\Games\GK2" -HdDir "C:\Games\GK2\MOVIES_HD"
-  Checks that every game movie has an HD file, and the HD files against MOVIES_HD\SHA256SUMS.
+  Checks that every game movie has an HD file, and the HD files against MOVIES_HD\SHA256SUMS.txt.
 
 .EXAMPLE
   .\verify.ps1 -Download "$HOME\Downloads\ScummVM-GK2-HD-0.1.0-win64.zip"
@@ -48,8 +48,14 @@ if ($GameDir -or $HdDir) {
 		$failed = $true
 	}
 
-	$sums = Join-Path $HdDir 'SHA256SUMS'
-	if (-not $SkipHashes -and (Test-Path -LiteralPath $sums)) {
+	$sums = 'SHA256SUMS.txt', 'SHA256SUMS' | ForEach-Object { Join-Path $HdDir $_ } |
+		Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+	if (-not $SkipHashes -and -not $sums) {
+		Write-Host "No SHA256SUMS.txt in $HdDir`: the HD files were not checked (unzip the whole pack again)"
+		$failed = $true
+	}
+	if (-not $SkipHashes -and $sums) {
+		Write-Host "Checking the HD files against $(Split-Path -Leaf $sums) (a few minutes)..."
 		$bad = 0; $n = 0
 		foreach ($line in Get-Content -LiteralPath $sums) {
 			if ($line -notmatch '^([0-9a-fA-F]{64}) [ *](.+)$') { continue }

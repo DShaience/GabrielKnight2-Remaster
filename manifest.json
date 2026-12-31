@@ -41,7 +41,7 @@
       "status": "in production",
       "version": null,
       "unpacks_to": "MOVIES_HD",
-      "checksums": "SHA256SUMS (per movie file, in the pack)",
+      "checksums": "MOVIES_HD/SHA256SUMS.txt (per movie file, in the pack)",
       "parts": []
     }
   }
