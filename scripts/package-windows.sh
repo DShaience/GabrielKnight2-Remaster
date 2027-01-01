@@ -28,6 +28,11 @@ mkdir -p "$OUT/source"
 cp "$SRC/scummvm.exe" "$OUT/"
 strip "$OUT/scummvm.exe"
 ldd "$OUT/scummvm.exe" | awk '/\/ucrt64\// {print $3}' | sort -u | xargs -I{} cp {} "$OUT/"
+# Newer MSYS2 ships SDL2 as sdl2-compat, whose SDL2.dll loads SDL3.dll at run time: ldd can't see that.
+if [ -f /ucrt64/bin/SDL3.dll ] && pacman -Qqo /ucrt64/bin/SDL2.dll | grep -q compat; then
+	cp /ucrt64/bin/SDL3.dll "$OUT/"
+	ldd "$OUT/SDL3.dll" | awk '/\/ucrt64\// {print $3}' | sort -u | xargs -r -I{} cp -n {} "$OUT/"
+fi
 
 # The MSYS2 package (and its source package) behind every DLL.
 {
@@ -59,7 +64,7 @@ COMMIT="$(git -C "$REPO_DIR" rev-parse HEAD)"
 	echo "Repo commit:    $COMMIT"
 	echo "ScummVM commit: $(git -C "$SRC" rev-parse HEAD)"
 	echo "Patch SHA-256:  $(sha256sum "$REPO_DIR/patches/scummvm-sci-hd-video.patch" | cut -d' ' -f1)"
-	echo "FFmpeg:         $(pacman -Q mingw-w64-ucrt-x86_64-ffmpeg | cut -d' ' -f2), SDL2: $(pacman -Q mingw-w64-ucrt-x86_64-SDL2 | cut -d' ' -f2)"
+	echo "FFmpeg:         $(pacman -Q mingw-w64-ucrt-x86_64-ffmpeg | cut -d' ' -f2), SDL: $(pacman -Qqo /ucrt64/bin/SDL2.dll | xargs pacman -Q)$( [ -f "$OUT/SDL3.dll" ] && echo ", $(pacman -Qqo /ucrt64/bin/SDL3.dll | xargs pacman -Q)" )"
 	if [ -n "${GITHUB_RUN_ID:-}" ]; then
 		echo "Built by:       GitHub Actions, $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 	else
