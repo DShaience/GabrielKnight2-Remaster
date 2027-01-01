@@ -66,7 +66,8 @@ jobs:
       - name: Smoke test
         run: |
           out="dist/build/ScummVM-GK2-HD-$VERSION-win64"
-          "$out/scummvm.exe" --version | tee /dev/stderr | grep -q ScummVM
+          v="$("$out/scummvm.exe" --version)"; echo "$v"; echo "$v" | grep -q '^ScummVM'
+          ls "$out"/avcodec-*.dll "$out"/avformat-*.dll "$out"/SDL2.dll   # the HD decoder and the window
           # the packaged exe must run with only its own DLLs: no MSYS2 on the PATH
           (cd "$out" && PATH=/c/Windows/System32:/c/Windows ./scummvm.exe --version > /dev/null)
           ls -l dist/build/*.zip dist/build/*.sha256
