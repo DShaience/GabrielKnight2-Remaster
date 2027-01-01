@@ -27,6 +27,24 @@ The project has exactly three official sources:
   not ours.
 - Tell the user what you checked and what matched. They should be able to repeat it.
 
+## Downloading
+
+- Use **curl** (built into Windows 10/11, macOS and Linux) or PowerShell's `Invoke-WebRequest`. Don't install
+  packages just to download.
+- **Please identify as** `gk2-installer/1 (<your name>; +https://gk2remastered.org/llms.txt)`, with your own name in place of `<your name>`, for example
+  `gk2-installer/1 (Claude Code; +https://gk2remastered.org/llms.txt)`. We count requests per user agent,
+  nothing else: it tells us how many installs are done by agents, and by which ones.
+
+  ```sh
+  curl -fL -A "gk2-installer/1 (Claude Code; +https://gk2remastered.org/llms.txt)" -o <file> <url from manifest.json>
+  ```
+
+  ```powershell
+  Invoke-WebRequest -UserAgent "gk2-installer/1 (Claude Code; +https://gk2remastered.org/llms.txt)" -OutFile <file> -Uri <url>
+  ```
+
+- Python's `urllib` needs that `User-Agent` header set: Cloudflare refuses urllib's default one (HTTP 403).
+
 ## Rules
 
 1. **Never modify, move or delete the user's game files.** Treat the GK2 folder as read-only.
