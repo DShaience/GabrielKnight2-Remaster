@@ -2,13 +2,19 @@
 .SYNOPSIS
   Checks the GK2 HD remaster files.
 
+.DESCRIPTION
+  Works on its own (https://downloads.gk2remastered.org/verify.ps1) or from the repo (scripts\verify.ps1, which also
+  reads ..\manifest.json). Run it from PowerShell:
+    powershell -ExecutionPolicy Bypass -File .\verify.ps1 -GameDir "C:\...\GK2"
+
 .EXAMPLE
   .\verify.ps1 -GameDir "C:\Games\GK2" -HdDir "C:\Games\GK2\MOVIES_HD"
   Checks that every game movie has an HD file, and the HD files against MOVIES_HD\SHA256SUMS.txt.
 
 .EXAMPLE
   .\verify.ps1 -Download "$HOME\Downloads\ScummVM-GK2-HD-0.1.0-win64.zip"
-  Checks a download against the SHA-256 in manifest.json.
+  Checks a download against its SHA-256: from manifest.json, or from the .sha256 file downloaded next to it.
+  Several files: separate them with commas, in one pair of quotes.
 #>
 param(
 	[string]$GameDir,
@@ -17,18 +23,26 @@ param(
 	[switch]$SkipHashes
 )
 $ErrorActionPreference = 'Stop'
-$manifest = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..\manifest.json') | ConvertFrom-Json
+$mf = Join-Path $PSScriptRoot '..\manifest.json'
+$manifest = if (Test-Path -LiteralPath $mf) { Get-Content -Raw -LiteralPath $mf | ConvertFrom-Json } else {
+	# on its own, without the repo: the same facts as manifest.json
+	[pscustomobject]@{ game = [pscustomobject]@{ movie_dir = 'MOVIES'; movie_ext = '.VMD' }; hd_video = [pscustomobject]@{ extensions = @('.mp4') }
+		downloads = [pscustomobject]@{ scummvm_windows = $null; video_pack = [pscustomobject]@{ parts = @() } } }
+}
 $failed = $false
 
-foreach ($file in $Download) {
+foreach ($file in @($Download | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
 	$name = Split-Path -Leaf $file
+	if (-not (Test-Path -LiteralPath $file)) { Write-Host "?    $file`: file not found"; $failed = $true; continue }
 	$expected = @($manifest.downloads.scummvm_windows) + @($manifest.downloads.video_pack.parts) |
 		Where-Object { $_ -and $_.file -eq $name } | Select-Object -First 1
-	if (-not $expected -or -not $expected.sha256) {
-		Write-Host "?    $name is not in manifest.json (or has no checksum yet)"; $failed = $true; continue
+	$want = if ($expected -and $expected.sha256) { $expected.sha256 }
+		elseif (Test-Path -LiteralPath "$file.sha256") { ((Get-Content -Raw -LiteralPath "$file.sha256") -split '\s+')[0] }
+	if (-not $want) {
+		Write-Host "?    $name`: no checksum (put its .sha256 from the download page next to it)"; $failed = $true; continue
 	}
 	$actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLower()
-	if ($actual -eq $expected.sha256.ToLower()) { Write-Host "OK   $name" }
+	if ($actual -eq $want.ToLower()) { Write-Host "OK   $name" }
 	else { Write-Host "BAD  $name (checksum differs: download it again)"; $failed = $true }
 }
 
@@ -36,8 +50,9 @@ if ($GameDir -or $HdDir) {
 	if (-not $GameDir -and $HdDir) { $GameDir = Split-Path -Parent $HdDir }
 	if (-not $HdDir) { $HdDir = Join-Path $GameDir 'MOVIES_HD' }
 	$movieDir = Join-Path $GameDir $manifest.game.movie_dir
-	if (-not (Test-Path -LiteralPath $movieDir)) { throw "No $($manifest.game.movie_dir) folder in $GameDir" }
-	if (-not (Test-Path -LiteralPath $HdDir)) { throw "HD folder not found: $HdDir" }
+	if (-not (Test-Path -LiteralPath $movieDir)) {
+		Write-Host "No $($manifest.game.movie_dir) folder in $GameDir`: -GameDir must be the game folder (the one with RESSCI.000)"; exit 1 }
+	if (-not (Test-Path -LiteralPath $HdDir)) { Write-Host "No HD folder at $HdDir (put MOVIES_HD there, or give -HdDir)"; exit 1 }
 
 	$movies = Get-ChildItem -LiteralPath $movieDir -Filter "*$($manifest.game.movie_ext)" | ForEach-Object { $_.BaseName }
 	$exts = $manifest.hd_video.extensions
@@ -56,16 +71,16 @@ if ($GameDir -or $HdDir) {
 	}
 	if (-not $SkipHashes -and $sums) {
 		Write-Host "Checking the HD files against $(Split-Path -Leaf $sums) (a few minutes)..."
-		$bad = 0; $n = 0
+		$bad = 0; $n = 0; $miss = 0
 		foreach ($line in Get-Content -LiteralPath $sums) {
 			if ($line -notmatch '^([0-9a-fA-F]{64}) [ *](.+)$') { continue }
 			$path = Join-Path $HdDir $Matches[2]; $n++
-			if (-not (Test-Path -LiteralPath $path)) { continue }
+			if (-not (Test-Path -LiteralPath $path)) { $miss++; continue }
 			if ((Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash -ne $Matches[1].ToUpper()) {
 				Write-Host "BAD  $($Matches[2])"; $bad++
 			}
 		}
-		Write-Host "Checksums: $($n - $bad) of $n match"
+		Write-Host "Checksums: $($n - $bad - $miss) of $n match$(if ($miss) { " ($miss missing)" })"
 		if ($bad) { $failed = $true }
 	}
 }

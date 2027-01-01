@@ -46,8 +46,27 @@ with 763 `.mp4` files, about 5 GB. Put it in one of two places:
 
   Forward slashes work on every system.
 
-Optional: `scripts/verify.ps1` checks the pack against the published checksums and tells you which movies
-are missing.
+### Optional: check the videos
+
+`verify.ps1` checks every HD file against the pack's checksums and lists any movie that has no HD file.
+
+1. **Get the script:** download [verify.ps1](https://downloads.gk2remastered.org/verify.ps1) from the download page
+   (it is also `scripts\verify.ps1` in this repo).
+2. **Open PowerShell in the folder you saved it to:** in Explorer, right-click the folder and choose **Open in
+   Terminal** (Windows 10: hold Shift, right-click, **Open PowerShell window here**).
+3. **Run it with your game folder** (the one with `RESSCI.000`; on Steam `...\steamapps\common\Gabriel Knight 2\GK2`):
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\verify.ps1 -GameDir "C:\Program Files (x86)\Steam\steamapps\common\Gabriel Knight 2\GK2"
+   ```
+
+   `-ExecutionPolicy Bypass` lets Windows run this downloaded script, for this one run only. It takes a minute or
+   two. **All good.** means every movie has its HD file and every file matches. Otherwise it names the movies that
+   are missing (`Missing HD files`) or damaged (`BAD`): unzip the pack again.
+
+If `MOVIES_HD` is somewhere else, add `-HdDir "D:\Games\GK2-HD\MOVIES_HD"`. To check a download before unzipping
+it, save its `.sha256` from the download page next to it and run
+`powershell -ExecutionPolicy Bypass -File .\verify.ps1 -Download "$HOME\Downloads\GK2-Remastered-MOVIES_HD-1.1.3.zip"`.
 
 ## 5. Play
 
