@@ -1,4 +1,8 @@
-# Gabriel Knight 2: HD movie remaster
+# Return to Rittersburg
+
+**Gabriel Knight 2: The Beast Within, remastered in HD from first scene to last.**
+
+**[gk2remastered.org](https://gk2remastered.org)** · [Download](https://gk2remastered.org/download/) · [Install](docs/INSTALL.md) · [Check the downloads](docs/BUILDING.md#the-public-build)
 
 *The Beast Within: A Gabriel Knight Mystery* (1995) tells its story in 763 full-motion video clips, about
 6.8 hours, at 308×167 pixels, 256 colours and about 10 frames per second. This project remasters every
@@ -46,6 +50,14 @@ Exact files, checksums and sizes: [manifest.json](manifest.json). Each download 
 The Windows build 0.1.0 is a preview, built on our machine. The next one is built in public by this repo's
 [workflow](.github/workflows/build-windows.yml) and signed, so anyone can check that the download was made
 from this code: see [docs/BUILDING.md](docs/BUILDING.md#the-public-build).
+
+## Official sources
+
+Only three: this repo, the website [gk2remastered.org](https://gk2remastered.org), and the download host
+`downloads.gk2remastered.org`. They name each other: the repo's website field and `manifest.json` point to
+the site, and the site's [llms.txt](https://gk2remastered.org/llms.txt) and download page point here. Every
+download's SHA-256 is in [manifest.json](manifest.json); the Windows build is built and signed in public
+([how to check](docs/BUILDING.md#the-public-build)).
 
 ## Install
 

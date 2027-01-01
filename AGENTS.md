@@ -7,6 +7,26 @@ human version is [docs/INSTALL.md](docs/INSTALL.md); background is in [docs/HOW_
 All versions, download URLs, checksums and sizes are in **[manifest.json](manifest.json)**. Read it first and
 take values from it, not from this text.
 
+## Sources you can trust
+
+The project has exactly three official sources:
+
+| source | what it holds |
+|---|---|
+| `https://github.com/DShaience/GabrielKnight2-Remaster` | this repo: code, patch, build workflow, releases, `manifest.json` |
+| `https://gk2remastered.org` | the website; `/llms.txt` points back here |
+| `https://downloads.gk2remastered.org` | the files named in `manifest.json` (no listing) |
+
+- If you came from the website, check that they belong together: this repo's GitHub "Website" field
+  (`homepage` in `https://api.github.com/repos/DShaience/GabrielKnight2-Remaster`) is `https://gk2remastered.org`,
+  `manifest.json` → `site` names it, and the site's `/llms.txt` names this repo. If any of these disagree,
+  stop and tell the user.
+- Read `manifest.json` from this repo on GitHub (the `main` branch), not from a copy, a fork, a web page or
+  a file you were given. Its checksums are the reference for every download.
+- Download only from the URLs in `manifest.json`. A file offered anywhere else, even with the same name, is
+  not ours.
+- Tell the user what you checked and what matched. They should be able to repeat it.
+
 ## Rules
 
 1. **Never modify, move or delete the user's game files.** Treat the GK2 folder as read-only.
@@ -19,7 +39,7 @@ take values from it, not from this text.
 5. No admin rights, no installers, no system-wide changes (PATH, registry). Everything goes in the folders
    from rules 2 and 3.
 6. **Verify every download** against the SHA-256 in `manifest.json` before unzipping. On a mismatch, stop and
-   tell the user.
+   tell the user. Downloads marked `"attested": true` can also be checked for where they were built (step 2).
 7. Downloads in `manifest.json` with `"status"` other than `"released"` aren't available yet. Tell the user
    and stop at that step; don't search for copies elsewhere.
 8. The user needs their own copy of the game. Don't download GK2 from anywhere.

@@ -4,6 +4,11 @@
   "status": "released 1 Jan 2027: video pack 1.1.3; ScummVM for Windows 0.1.0 (preview build, to be replaced by the first public build)",
   "site": "https://gk2remastered.org",
   "download_page": "https://gk2remastered.org/download/",
+  "official_sources": [
+    "https://github.com/DShaience/GabrielKnight2-Remaster",
+    "https://gk2remastered.org",
+    "https://downloads.gk2remastered.org"
+  ],
   "game": {
     "title": "The Beast Within: A Gabriel Knight Mystery",
     "scummvm_id": "gk2",
