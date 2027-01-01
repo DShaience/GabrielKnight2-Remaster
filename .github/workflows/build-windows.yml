@@ -92,13 +92,20 @@ jobs:
             dist/build/*.sha256
           retention-days: 7
 
-      - name: Publish the release (tag builds)
+      - name: Add verify.ps1 to the release files (tag builds)
         if: github.ref_type == 'tag'
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           cp scripts/verify.ps1 dist/build/verify.ps1
           (cd dist/build && sha256sum verify.ps1 > verify.ps1.sha256)
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ScummVM for GK2 HD $VERSION (Windows 64-bit)" \
-            --notes-file dist/build/RELEASE_NOTES.md \
-            dist/build/*.zip dist/build/*.sha256 dist/build/verify.ps1
+
+      - name: Publish the release (tag builds)
+        if: github.ref_type == 'tag'
+        shell: pwsh   # gh is on the runner's Windows PATH, not in MSYS2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = Get-ChildItem dist/build/*.zip, dist/build/*.sha256, dist/build/verify.ps1 | ForEach-Object FullName
+          $files
+          gh release create $env:GITHUB_REF_NAME --verify-tag --title "ScummVM for GK2 HD $env:VERSION (Windows 64-bit)" `
+            --notes-file dist/build/RELEASE_NOTES.md @files
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
