@@ -14,8 +14,8 @@ files.
 
 ## 2. The patched ScummVM
 
-- **Windows:** download `ScummVM-GK2-HD-<version>-win64.zip` from the [downloads](../README.md#downloads) and
-  unzip it anywhere, for example `C:\Games\ScummVM-GK2-HD`.
+- **Windows:** download `ScummVM-GK2-HD-<version>-win64.zip` from the
+  [download page](https://gk2remastered.org/download/) and unzip it anywhere, for example `C:\Games\ScummVM-GK2-HD`.
 - **Linux, macOS:** build it, see [BUILDING.md](BUILDING.md).
 
 It is a separate copy of ScummVM with only the SCI engine. Your normal ScummVM, if you have one, stays as
@@ -32,8 +32,8 @@ Knight 2*.
 
 ## 4. The video pack
 
-Download the pack from the [downloads](../README.md#downloads) and unzip it. You get a folder `MOVIES_HD`
-with 763 `.mp4` files, about 5 GB. Put it in one of two places:
+Download the pack from the [download page](https://gk2remastered.org/download/) and unzip it. You get a
+folder `MOVIES_HD` with 763 `.mp4` files and `SHA256SUMS.txt`, 4.6 GB. Put it in one of two places:
 
 - **inside the game folder** (`<GK2 folder>\MOVIES_HD`). Nothing else to set: this is where the patch looks
   by default.

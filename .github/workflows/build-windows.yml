@@ -1,0 +1,101 @@
+# Builds the Windows download in public, from this repo only, and signs where it came from.
+#
+# - Run by hand (Actions > Build Windows > Run workflow): a test build, kept as a workflow artifact for 7 days.
+# - Push a tag v<version> (the "version" in manifest.json): the release build. It is attested (a signed
+#   record that this workflow, at this commit, made these files) and published as a GitHub release with
+#   its SHA-256 files and verify.ps1.
+#
+# How to check a download against it: docs/BUILDING.md, "Check a download was built here".
+name: Build Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    permissions:
+      contents: write       # create the release (tag builds only)
+      id-token: write       # sign the attestation
+      attestations: write   # store it
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e  # v2.35.0
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git make curl libarchive
+            mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-ffmpeg
+            mingw-w64-ucrt-x86_64-freetype mingw-w64-ucrt-x86_64-fribidi mingw-w64-ucrt-x86_64-libpng
+            mingw-w64-ucrt-x86_64-libjpeg-turbo mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-zstd
+
+      - name: Version
+        run: |
+          manifest="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' manifest.json)"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "$GITHUB_REF_NAME" = "v$manifest" ] || { echo "Tag $GITHUB_REF_NAME does not match manifest.json version $manifest" >&2; exit 1; }
+            echo "VERSION=$manifest" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=$manifest-test.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          fi
+
+      - name: Check the patch
+        run: |
+          want="$(sed -n 's/^    "patch_sha256": "\(.*\)",$/\1/p' manifest.json)"
+          have="$(sha256sum patches/scummvm-sci-hd-video.patch | cut -d' ' -f1)"
+          [ "$want" = "$have" ] || { echo "patch_sha256 in manifest.json is $want, the patch is $have" >&2; exit 1; }
+
+      - name: Build ScummVM with the patch
+        run: scripts/build-scummvm.sh scummvm-src
+
+      - name: Package
+        run: scripts/package-windows.sh scummvm-src
+
+      - name: Smoke test
+        run: |
+          out="dist/build/ScummVM-GK2-HD-$VERSION-win64"
+          "$out/scummvm.exe" --version | tee /dev/stderr | grep -q ScummVM
+          # the packaged exe must run with only its own DLLs: no MSYS2 on the PATH
+          (cd "$out" && PATH=/c/Windows/System32:/c/Windows ./scummvm.exe --version > /dev/null)
+          ls -l dist/build/*.zip dist/build/*.sha256
+
+      - name: Attest where the files came from
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-path: |
+            dist/build/*.zip
+            scripts/verify.ps1
+
+      - name: Keep the files (test builds)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ScummVM-GK2-HD-${{ env.VERSION }}-win64
+          path: |
+            dist/build/*.zip
+            dist/build/*.sha256
+          retention-days: 7
+
+      - name: Publish the release (tag builds)
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp scripts/verify.ps1 dist/build/verify.ps1
+          (cd dist/build && sha256sum verify.ps1 > verify.ps1.sha256)
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ScummVM for GK2 HD $VERSION (Windows 64-bit)" \
+            --notes-file dist/build/RELEASE_NOTES.md \
+            dist/build/*.zip dist/build/*.sha256 dist/build/verify.ps1

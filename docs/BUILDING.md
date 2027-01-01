@@ -1,7 +1,8 @@
 # Building the patched ScummVM
 
-Windows players can skip this: the [release](../README.md#downloads) has a ready build. Build it yourself
-on Linux or macOS, or if you'd rather not run our binary.
+Windows players can skip this: the [download page](https://gk2remastered.org/download/) has a ready build.
+Build it yourself on Linux or macOS, or if you'd rather not run our binary. To check that our binary was
+built from this code, see [the public build](#the-public-build).
 
 The patch is one new file pair in the SCI engine plus a few hooks
 (`patches/scummvm-sci-hd-video.patch`). It applies to ScummVM commit
@@ -96,3 +97,37 @@ make -j8
 
 Follow [INSTALL.md](INSTALL.md) from step 2 with your build. The opening credits (movie 10010) should play in
 HD, and `scummvm.log` shouldn't have any `HD video:` warnings.
+
+## The public build
+
+The Windows download is built by [.github/workflows/build-windows.yml](../.github/workflows/build-windows.yml)
+on GitHub's own Windows machines, not on ours. It does what this page describes: installs the MSYS2 packages,
+runs `scripts/build-scummvm.sh` and `scripts/package-windows.sh`, and checks that the packaged `scummvm.exe`
+starts with only its own DLLs. The run's full log is public under
+[Actions](https://github.com/DShaience/GabrielKnight2-Remaster/actions).
+
+A tag `v<version>` starts a release build. It also:
+
+- signs an **attestation**: a record, signed by GitHub, that this workflow at this commit made these exact
+  files;
+- publishes a [release](https://github.com/DShaience/GabrielKnight2-Remaster/releases) with the zip, the
+  library sources zip, their `.sha256` files and `verify.ps1`.
+
+### Check a download was built here
+
+With the [GitHub CLI](https://cli.github.com/), signed in (`gh auth login`):
+
+```sh
+gh attestation verify ScummVM-GK2-HD-<version>-win64.zip -R DShaience/GabrielKnight2-Remaster
+```
+
+It prints the workflow and the commit the file was built from. A file that was changed, or built anywhere
+else, fails. Without the CLI, compare the file's SHA-256 with the `.sha256` on the release page, whose
+files the attestation covers. `BUILD.txt` in the zip names the commit and the run, and `library-sources.txt`
+names the version of every bundled library.
+
+The build isn't bit-for-bit reproducible: MSYS2 updates its packages, so a rebuild later can pick up newer
+FFmpeg or SDL versions. The attestation and `BUILD.txt` say exactly what was used.
+
+The 0.1.0 preview was built on our machine, before the workflow existed: it has no attestation.
+

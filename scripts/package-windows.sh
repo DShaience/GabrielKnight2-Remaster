@@ -3,8 +3,9 @@
 #
 #   scripts/package-windows.sh <scummvm source dir> [library sources dir]
 #
-# Writes dist/build/ScummVM-GK2-HD-<version>-win64.zip (version from manifest.json) and prints its
-# SHA-256 and size for manifest.json. The zip lists the MSYS2 package of every bundled DLL in
+# Writes dist/build/ScummVM-GK2-HD-<version>-win64.zip (version from manifest.json, or $VERSION), a
+# .sha256 file for each zip, and prints SHA-256 and size for manifest.json. BUILD.txt in the zip says where
+# it was built: the GitHub Actions run (see .github/workflows/build-windows.yml) or "on a local machine". The zip lists the MSYS2 package of every bundled DLL in
 # library-sources.txt. The GPL asks us to offer the source of those libraries too: the script
 # downloads the source package of each into [library sources dir] (default dist/build/library-sources,
 # kept between runs) and writes dist/build/ScummVM-GK2-HD-<version>-win64-library-sources.zip, to be
@@ -14,7 +15,7 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$(cd "${1:?usage: package-windows.sh <scummvm source dir> [library sources dir]}" && pwd)"
 LIBSRC="${2:-$REPO_DIR/dist/build/library-sources}"
-VERSION="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$REPO_DIR/manifest.json")"
+VERSION="${VERSION:-$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$REPO_DIR/manifest.json")}"
 NAME="ScummVM-GK2-HD-$VERSION-win64"
 BUILD="$REPO_DIR/dist/build"
 OUT="$BUILD/$NAME"
@@ -51,6 +52,22 @@ cp "$REPO_DIR/dist/SOURCE.txt" "$OUT/SOURCE.txt"
 cp "$REPO_DIR/dist/README.txt" "$OUT/README-GK2-HD.txt"
 sed 's/\r*$/\r/' "$REPO_DIR/dist/GK2-HD.bat" > "$OUT/GK2-HD.bat"
 
+# Where this build came from.
+COMMIT="$(git -C "$REPO_DIR" rev-parse HEAD)"
+{
+	echo "ScummVM for GK2 HD $VERSION, Windows 64-bit"
+	echo "Repo commit:    $COMMIT"
+	echo "ScummVM commit: $(git -C "$SRC" rev-parse HEAD)"
+	echo "Patch SHA-256:  $(sha256sum "$REPO_DIR/patches/scummvm-sci-hd-video.patch" | cut -d' ' -f1)"
+	echo "FFmpeg:         $(pacman -Q mingw-w64-ucrt-x86_64-ffmpeg | cut -d' ' -f2), SDL2: $(pacman -Q mingw-w64-ucrt-x86_64-SDL2 | cut -d' ' -f2)"
+	if [ -n "${GITHUB_RUN_ID:-}" ]; then
+		echo "Built by:       GitHub Actions, $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+	else
+		echo "Built by:       a local machine (not the public build)"
+	fi
+	echo "Built on:       $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+} | sed 's/$/\r/' > "$OUT/BUILD.txt"
+
 (cd "$BUILD" && bsdtar -a -cf "$NAME.zip" "$NAME")
 
 # The library sources: fetch what is missing, check every file, zip them (stored: they are compressed).
@@ -64,6 +81,21 @@ done
 cp "$OUT/library-sources.txt" "$OUT/SOURCE.txt" "$BUILD/$NAME-library-sources/"
 (cd "$BUILD" && bsdtar --options zip:compression=store -a -cf "$NAME-library-sources.zip" "$NAME-library-sources")
 rm -rf "$BUILD/$NAME-library-sources"
+(cd "$BUILD" && for z in "$NAME.zip" "$NAME-library-sources.zip"; do sha256sum "$z" > "$z.sha256"; done)
+
+# Notes for the release page (used by the workflow).
+{
+	echo "Unofficial build of ScummVM with the GK2 HD movie patch, Windows 64-bit. Not made or supported by the ScummVM team."
+	echo
+	echo "- Built by this repo's workflow from commit $COMMIT, ScummVM $(git -C "$SRC" rev-parse --short HEAD) + \`patches/scummvm-sci-hd-video.patch\`."
+	echo "- \`$NAME.zip\`: unzip anywhere, start \`GK2-HD.bat\`. Install guide: [docs/INSTALL.md](https://github.com/${GITHUB_REPOSITORY:-DShaience/GabrielKnight2-Remaster}/blob/$COMMIT/docs/INSTALL.md)."
+	echo "- \`$NAME-library-sources.zip\`: the source packages of the bundled DLLs (FFmpeg, SDL and their dependencies)."
+	echo "- \`verify.ps1\`: checks the HD video pack after unzipping."
+	echo
+	echo "Check a file was built here: \`gh attestation verify <file> -R ${GITHUB_REPOSITORY:-DShaience/GabrielKnight2-Remaster}\`, or compare its SHA-256 with the \`.sha256\` file."
+	echo
+	echo "The HD video pack is downloaded separately: https://gk2remastered.org/download/"
+} > "$BUILD/RELEASE_NOTES.md"
 echo "dlls: $(ls "$OUT"/*.dll | wc -l)"
 echo "file: $BUILD/$NAME.zip"
 echo "size_bytes: $(stat -c %s "$BUILD/$NAME.zip")"

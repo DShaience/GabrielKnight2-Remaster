@@ -5,8 +5,8 @@
 clip to **1326×720 at 24 fps** and plays them in the game through a small patch to
 [ScummVM](https://www.scummvm.org/). The game itself is unchanged: same scenes, same audio, same saves.
 
-**Status: pre-release.** The patched ScummVM is ready. The video pack is still being rendered and gets a
-second pass for a handful of hard shots.
+**Released on 1 January 2027.** Download it from **[gk2remastered.org/download](https://gk2remastered.org/download/)**:
+the HD video pack 1.1.3 and the patched ScummVM for Windows. It's free; you need your own copy of the game.
 
 ## Before and after
 
@@ -34,13 +34,18 @@ word for word.*
 
 ## Downloads
 
-| what | for | status |
+| what | for | where |
 |---|---|---|
-| Patched ScummVM, Windows 64-bit | playing on Windows | coming with the first release |
-| HD video pack (`MOVIES_HD`, ~5 GB) | everyone | in production |
+| HD video pack 1.1.3 (`MOVIES_HD`, 763 movies, 4.6 GB) | everyone | [download page](https://gk2remastered.org/download/) |
+| Patched ScummVM 0.1.0, Windows 64-bit (119 MB) | playing on Windows | [download page](https://gk2remastered.org/download/) |
+| `verify.ps1` | checking the video pack after unzipping (optional) | [download page](https://gk2remastered.org/download/), or [scripts/verify.ps1](scripts/verify.ps1) |
 | Source patch + build script | Linux, macOS, or building it yourself | in this repo, see [docs/BUILDING.md](docs/BUILDING.md) |
 
-Exact files, checksums and sizes: [manifest.json](manifest.json).
+Exact files, checksums and sizes: [manifest.json](manifest.json). Each download has a `.sha256` file next to it.
+
+The Windows build 0.1.0 is a preview, built on our machine. The next one is built in public by this repo's
+[workflow](.github/workflows/build-windows.yml) and signed, so anyone can check that the download was made
+from this code: see [docs/BUILDING.md](docs/BUILDING.md#the-public-build).
 
 ## Install
 
@@ -56,6 +61,7 @@ folders you approve, and never touches your game files.
 2. Unzip the patched ScummVM anywhere and start `GK2-HD.bat`.
 3. **Add Game...** and choose the GK2 folder.
 4. Unzip the video pack and put `MOVIES_HD` inside the game folder (or anywhere, with `hd_video_path`).
+   Optional: check it with `verify.ps1`.
 5. Start a new game: the opening credits play in HD.
 
 Details, settings and troubleshooting: [docs/INSTALL.md](docs/INSTALL.md).

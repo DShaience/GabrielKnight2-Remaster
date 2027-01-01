@@ -40,7 +40,9 @@ take values from it, not from this text.
 ### 2. Get the patched ScummVM
 
 - **Windows:** download `downloads.scummvm_windows`, verify it (rule 6), unzip it to the folder from rule 3.
-  It holds `scummvm.exe`, its DLLs and `GK2-HD.bat`.
+  It holds `scummvm.exe`, its DLLs and `GK2-HD.bat`. If the entry has `"attested": true` and the user has the
+  GitHub CLI, you can also run `gh attestation verify <zip> -R DShaience/GabrielKnight2-Remaster` (optional;
+  see [docs/BUILDING.md](docs/BUILDING.md#the-public-build)).
 - **Linux, macOS, or the user wants to build:** follow [docs/BUILDING.md](docs/BUILDING.md). Install the build
   dependencies with the platform's package manager only after the user agrees, then run
   `scripts/build-scummvm.sh <folder from rule 3>/scummvm-src`.
@@ -65,8 +67,10 @@ already passes `--config` and `--logfile` for the folder it is in.
   - inside the game folder as `<GK2 folder>/MOVIES_HD`: nothing to configure; or
   - anywhere else: add `hd_video_path=<absolute path to MOVIES_HD>` (forward slashes) to the game's section
     of the config from step 3.
-- Check: every `<n>.VMD` in the game's `MOVIES/` has a `<n>.mp4` in `MOVIES_HD`. On Windows,
-  `scripts/verify.ps1 -GameDir <GK2> -HdDir <MOVIES_HD>` does this and the checksums. Report missing files.
+- Check: every `<n>.VMD` in the game's `MOVIES/` has a `<n>.mp4` in `MOVIES_HD`, and each file matches
+  `MOVIES_HD/SHA256SUMS.txt`. On Windows, `scripts/verify.ps1 -GameDir <GK2> -HdDir <MOVIES_HD>` does both
+  (`powershell -ExecutionPolicy Bypass -File ...` if scripts are blocked; it also runs on its own, without the
+  repo). Report missing or damaged files.
 
 ### 5. Hand over to the user
 
@@ -75,7 +79,9 @@ You can't see the game, so the user checks the picture:
 - Tell them how to start it: Windows `GK2-HD.bat`; elsewhere
   `scummvm --config=<install>/scummvm.ini --logfile=<install>/scummvm.log gk2`.
 - Ask them to start a new game: the opening credits (movie `10010`) should look sharp and smooth.
-- If they don't: read the log for lines starting `HD video:` and see the troubleshooting table in
+- If they don't: read the log. `HD video: could not open ...` names a file that failed. Lines for every HD
+  movie played (`HD video: playing ...`) appear only with `debuglevel=1` in the `[scummvm]` section of the
+  config; add it, ask the user to play again, and remove it afterwards. Then see the troubleshooting table in
   [docs/INSTALL.md](docs/INSTALL.md).
 
 ### 6. Report

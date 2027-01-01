@@ -1,7 +1,9 @@
 {
   "name": "Gabriel Knight 2 HD movie remaster",
   "version": "0.1.0",
-  "status": "pre-release: the patched ScummVM is ready, the video pack is still in production",
+  "status": "released 1 Jan 2027: video pack 1.1.3; ScummVM for Windows 0.1.0 (preview build, to be replaced by the first public build)",
+  "site": "https://gk2remastered.org",
+  "download_page": "https://gk2remastered.org/download/",
   "game": {
     "title": "The Beast Within: A Gabriel Knight Mystery",
     "scummvm_id": "gk2",
@@ -62,7 +64,8 @@
         "sha256": "d2e6ad3a62a08bd351527e416dc7a50552a6497814cc84ea96ce26470b7c53b3",
         "size_bytes": 538930056
       },
-      "note": "preview build; a build made and signed in public (GitHub Actions) will replace it"
+      "note": "preview build; a build made and signed in public (GitHub Actions) will replace it",
+      "attested": false
     },
     "video_pack": {
       "status": "released",
@@ -77,6 +80,13 @@
           "size_bytes": 4591583922
         }
       ]
+    },
+    "verify_script": {
+      "status": "released",
+      "file": "verify.ps1",
+      "repo_path": "scripts/verify.ps1",
+      "url": "https://downloads.gk2remastered.org/verify.ps1",
+      "note": "the same file as scripts/verify.ps1; from the first public build on, attached to each GitHub release"
     }
   }
 }
