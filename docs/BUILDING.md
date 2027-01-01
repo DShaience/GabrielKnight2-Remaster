@@ -121,8 +121,9 @@ With the [GitHub CLI](https://cli.github.com/), signed in (`gh auth login`):
 gh attestation verify ScummVM-GK2-HD-<version>-win64.zip -R DShaience/GabrielKnight2-Remaster
 ```
 
-It prints the workflow and the commit the file was built from. A file that was changed, or built anywhere
-else, fails. Without the CLI, compare the file's SHA-256 with the `.sha256` on the release page, whose
+It succeeds (exit code 0) only for a file this repo's workflow built; a file that was changed, or built
+anywhere else, fails. To see where it was built, add `--format json`: the certificate names the repo, the
+commit (`sourceRepositoryDigest`), the tag and the workflow run (`runInvocationURI`). Without the CLI, compare the file's SHA-256 with the `.sha256` on the release page, whose
 files the attestation covers. `BUILD.txt` in the zip names the commit and the run, and `library-sources.txt`
 names the version of every bundled library.
 

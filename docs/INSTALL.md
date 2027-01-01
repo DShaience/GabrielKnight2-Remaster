@@ -50,8 +50,8 @@ folder `MOVIES_HD` with 763 `.mp4` files and `SHA256SUMS.txt`, 4.6 GB. Put it in
 
 `verify.ps1` checks every HD file against the pack's checksums and lists any movie that has no HD file.
 
-1. **Get the script:** download [verify.ps1](https://downloads.gk2remastered.org/verify.ps1) from the download page
-   (it is also `scripts\verify.ps1` in this repo).
+1. **Get the script:** download [verify.ps1](https://github.com/DShaience/GabrielKnight2-Remaster/releases/latest/download/verify.ps1)
+   (linked on the download page; the same file as `scripts\verify.ps1` in this repo).
 2. **Open PowerShell in the folder you saved it to:** in Explorer, right-click the folder and choose **Open in
    Terminal** (Windows 10: hold Shift, right-click, **Open PowerShell window here**).
 3. **Run it with your game folder** (the one with `RESSCI.000`; on Steam `...\steamapps\common\Gabriel Knight 2\GK2`):

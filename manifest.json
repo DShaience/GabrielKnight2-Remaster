@@ -1,7 +1,7 @@
 {
   "name": "Gabriel Knight 2 HD movie remaster",
   "version": "0.1.1",
-  "status": "released 1 Jan 2027: video pack 1.1.3; ScummVM for Windows 0.1.0 (preview build, to be replaced by the first public build)",
+  "status": "released 1 Jan 2027: video pack 1.1.3; ScummVM for Windows 0.1.1 (built in public and attested)",
   "site": "https://gk2remastered.org",
   "download_page": "https://gk2remastered.org/download/",
   "official_sources": [
@@ -59,18 +59,20 @@
   "downloads": {
     "scummvm_windows": {
       "status": "released",
-      "file": "ScummVM-GK2-HD-0.1.0-win64.zip",
-      "url": "https://downloads.gk2remastered.org/ScummVM-GK2-HD-0.1.0-win64.zip",
-      "sha256": "01f992f8b12253b8214d97b4d3cf133d9b25316381c5f7dd6d32b7dc1e7f125f",
-      "size_bytes": 118503567,
+      "version": "0.1.1",
+      "file": "ScummVM-GK2-HD-0.1.1-win64.zip",
+      "url": "https://github.com/DShaience/GabrielKnight2-Remaster/releases/download/v0.1.1/ScummVM-GK2-HD-0.1.1-win64.zip",
+      "sha256": "1e9c3ad4763832853e37e4666d3cec6fe5cdb5703471d912ec7dcf2456ff6f57",
+      "size_bytes": 113556100,
+      "attested": true,
+      "release_page": "https://github.com/DShaience/GabrielKnight2-Remaster/releases/tag/v0.1.1",
+      "built_by": "https://github.com/DShaience/GabrielKnight2-Remaster/actions/runs/53177664314",
       "library_sources": {
-        "file": "ScummVM-GK2-HD-0.1.0-win64-library-sources.zip",
-        "url": "https://downloads.gk2remastered.org/ScummVM-GK2-HD-0.1.0-win64-library-sources.zip",
-        "sha256": "d2e6ad3a62a08bd351527e416dc7a50552a6497814cc84ea96ce26470b7c53b3",
-        "size_bytes": 538930056
-      },
-      "note": "preview build; a build made and signed in public (GitHub Actions) will replace it",
-      "attested": false
+        "file": "ScummVM-GK2-HD-0.1.1-win64-library-sources.zip",
+        "url": "https://github.com/DShaience/GabrielKnight2-Remaster/releases/download/v0.1.1/ScummVM-GK2-HD-0.1.1-win64-library-sources.zip",
+        "sha256": "8b2c222842e25803fe8885990774c66cb19c7b720c41b7b0c1f3be62b406a9ff",
+        "size_bytes": 571389702
+      }
     },
     "video_pack": {
       "status": "released",
@@ -90,8 +92,10 @@
       "status": "released",
       "file": "verify.ps1",
       "repo_path": "scripts/verify.ps1",
-      "url": "https://downloads.gk2remastered.org/verify.ps1",
-      "note": "the same file as scripts/verify.ps1; from the first public build on, attached to each GitHub release"
+      "url": "https://github.com/DShaience/GabrielKnight2-Remaster/releases/download/v0.1.1/verify.ps1",
+      "sha256": "72e79a756bc4a0a26699c337a74b505ed77ba04186ed2bcd67f2fff25c40ebdc",
+      "attested": true,
+      "note": "the same file as scripts/verify.ps1, attached to each release"
     }
   }
 }

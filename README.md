@@ -10,7 +10,7 @@ clip to **1326×720 at 24 fps** and plays them in the game through a small patch
 [ScummVM](https://www.scummvm.org/). The game itself is unchanged: same scenes, same audio, same saves.
 
 **Released on 1 January 2027.** Download it from **[gk2remastered.org/download](https://gk2remastered.org/download/)**:
-the HD video pack 1.1.3 and the patched ScummVM for Windows. It's free; you need your own copy of the game.
+the HD video pack 1.1.3 and the patched ScummVM 0.1.1 for Windows. It's free; you need your own copy of the game.
 
 ## Before and after
 
@@ -41,15 +41,15 @@ word for word.*
 | what | for | where |
 |---|---|---|
 | HD video pack 1.1.3 (`MOVIES_HD`, 763 movies, 4.6 GB) | everyone | [download page](https://gk2remastered.org/download/) |
-| Patched ScummVM 0.1.0, Windows 64-bit (119 MB) | playing on Windows | [download page](https://gk2remastered.org/download/) |
-| `verify.ps1` | checking the video pack after unzipping (optional) | [download page](https://gk2remastered.org/download/), or [scripts/verify.ps1](scripts/verify.ps1) |
+| Patched ScummVM 0.1.1, Windows 64-bit (114 MB) | playing on Windows | [download page](https://gk2remastered.org/download/), or the [release](https://github.com/DShaience/GabrielKnight2-Remaster/releases/latest) |
+| `verify.ps1` | checking the video pack after unzipping (optional) | the [release](https://github.com/DShaience/GabrielKnight2-Remaster/releases/latest); the same file as [scripts/verify.ps1](scripts/verify.ps1) |
 | Source patch + build script | Linux, macOS, or building it yourself | in this repo, see [docs/BUILDING.md](docs/BUILDING.md) |
 
 Exact files, checksums and sizes: [manifest.json](manifest.json). Each download has a `.sha256` file next to it.
 
-The Windows build 0.1.0 is a preview, built on our machine. The next one is built in public by this repo's
-[workflow](.github/workflows/build-windows.yml) and signed, so anyone can check that the download was made
-from this code: see [docs/BUILDING.md](docs/BUILDING.md#the-public-build).
+The Windows build is made in public by this repo's [workflow](.github/workflows/build-windows.yml) and
+signed, so anyone can check that the download was made from this code: see
+[docs/BUILDING.md](docs/BUILDING.md#the-public-build).
 
 ## Official sources
 
