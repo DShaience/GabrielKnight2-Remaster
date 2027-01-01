@@ -70,7 +70,7 @@ Delete the ScummVM-GK2-HD folder and the `MOVIES_HD` folder. Nothing else was in
 
 | what you see | try |
 |---|---|
-| The movies play in the old low resolution | Check where `MOVIES_HD` is (step 4) and that its files are named like `10010.mp4`. Look for `HD video:` lines in `scummvm.log` next to `GK2-HD.bat` |
+| The movies play in the old low resolution | Check where `MOVIES_HD` is (step 4) and that its files are named like `10010.mp4`. `scummvm.log` next to `GK2-HD.bat` names any HD file that couldn't be opened (`HD video: could not open ...`). To see every HD movie played as well, close ScummVM, add `debuglevel=1` under `[scummvm]` in `scummvm.ini`, and play again: each one logs `HD video: playing ...`. No such line for a movie means its HD file wasn't found |
 | The HD picture is offset from the game frame | Set the stretch mode back to `fit` |
 | ScummVM says a DLL is missing | Unzip the whole folder again; the DLLs must stay next to `scummvm.exe` |
 | The game isn't recognised | Choose the folder that holds `RESSCI.000` |
