@@ -3,8 +3,10 @@
 Two things are released: the patched ScummVM (versions 0.x, `manifest.json` → `version`) and the HD video
 pack (`downloads.video_pack.version`).
 
-## Unreleased
+## ScummVM 0.1.1 (1 January 2027)
 
+- The first public build, same patch as 0.1.0. Built by GitHub Actions with MSYS2 UCRT64 (FFmpeg 9.1, SDL through
+  sdl2-compat 2.32.76 on SDL 3.4.22) and attested.
 - Public build: `.github/workflows/build-windows.yml` builds the Windows zip on GitHub Actions from a tag,
   attests it (signed provenance) and publishes it as a GitHub release with `.sha256` files and `verify.ps1`.
   The zip gains `BUILD.txt` (repo commit, ScummVM commit, patch SHA-256, library versions, the run).
