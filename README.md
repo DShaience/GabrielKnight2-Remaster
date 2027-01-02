@@ -10,7 +10,7 @@ clip to **1326×720 at 24 fps** and plays them in the game through a small patch
 [ScummVM](https://www.scummvm.org/). The game itself is unchanged: same scenes, same audio, same saves.
 
 **Released on 1 January 2027.** Download it from **[gk2remastered.org/download](https://gk2remastered.org/download/)**:
-the HD video pack 1.1.3 and the patched ScummVM 0.1.1 for Windows. It's free; you need your own copy of the game.
+the HD video pack 1.2.0 and the patched ScummVM 0.1.1 for Windows. It's free; you need your own copy of the game.
 
 ## Before and after
 
@@ -40,7 +40,7 @@ word for word.*
 
 | what | for | where |
 |---|---|---|
-| HD video pack 1.1.3 (`MOVIES_HD`, 763 movies, 4.6 GB) | everyone | [download page](https://gk2remastered.org/download/) |
+| HD video pack 1.2.0 (`MOVIES_HD`, 763 movies, 4.6 GB) | everyone | [download page](https://gk2remastered.org/download/) |
 | Patched ScummVM 0.1.1, Windows 64-bit (114 MB) | playing on Windows | [download page](https://gk2remastered.org/download/), or the [release](https://github.com/DShaience/GabrielKnight2-Remaster/releases/latest) |
 | `verify.ps1` | checking the video pack after unzipping (optional) | the [release](https://github.com/DShaience/GabrielKnight2-Remaster/releases/latest); the same file as [scripts/verify.ps1](scripts/verify.ps1) |
 | Source patch + build script | Linux, macOS, or building it yourself | in this repo, see [docs/BUILDING.md](docs/BUILDING.md) |
@@ -104,6 +104,11 @@ Built on [ScummVM](https://www.scummvm.org/) and [FFmpeg](https://ffmpeg.org/).
 
 The patch and the scripts in this repo are under the GPL-3.0 (see [LICENSE](LICENSE)), like ScummVM.
 
+The HD videos are not under the GPL. They have their own terms, in [VIDEOS-NOTICE.txt](VIDEOS-NOTICE.txt), which
+also ships inside the video pack. In short: the original footage belongs to its rights holders; the remaster work
+is ours, free for personal, non-commercial play with your own copy of the game; please link to the download page
+rather than re-uploading; any commercial use, by anyone, needs our written permission.
+
 The Windows download is an **unofficial build of ScummVM**, modified by this project (one patch to the SCI
 engine). It is not made or supported by the ScummVM team: please report problems
 [here](https://github.com/DShaience/GabrielKnight2-Remaster/issues), not to ScummVM. Its complete source is
@@ -111,5 +116,6 @@ the ScummVM commit in [manifest.json](manifest.json), the patch and the build sc
 source packages of the bundled libraries (FFmpeg, SDL and their dependencies), published as
 `ScummVM-GK2-HD-<version>-win64-library-sources.zip` next to the build.
 
-This is an unofficial fan project, not affiliated with Sierra, Activision or the game's authors. It contains
-no game data: you need your own copy of the game.
+This is an unofficial fan project, not affiliated with Sierra, Activision or the game's authors. This repo
+contains no game data, and the video pack only the remastered videos, which play only with the game itself:
+you need your own copy of the game.

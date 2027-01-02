@@ -100,7 +100,8 @@ already passes `--config` and `--logfile` for the folder it is in.
 ### 4. Install the video pack
 
 - Download every part of `downloads.video_pack`, verify each (rule 6), unzip. The result is a folder
-  `MOVIES_HD` with one `<number>.mp4` per movie.
+  `MOVIES_HD` with one `<number>.mp4` per movie, `SHA256SUMS.txt`, and `VIDEOS-NOTICE.txt`: the videos' terms
+  of use. Keep it with the videos.
 - Place it, as the user chose (rule 2):
   - inside the game folder as `<GK2 folder>/MOVIES_HD`: nothing to configure; or
   - anywhere else: add `hd_video_path=<absolute path to MOVIES_HD>` (forward slashes) to the game's section
@@ -125,7 +126,8 @@ You can't see the game, so the user checks the picture:
 ### 6. Report
 
 Tell the user what you installed and where (install folder, video folder, config file), and how to undo it:
-delete those folders. Nothing else was changed.
+delete those folders. Nothing else was changed. Mention the videos' terms of use (`MOVIES_HD/VIDEOS-NOTICE.txt`,
+in short: free for personal, non-commercial play with their own copy of the game).
 
 ## Settings you may be asked about
 

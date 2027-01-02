@@ -33,7 +33,8 @@ Knight 2*.
 ## 4. The video pack
 
 Download the pack from the [download page](https://gk2remastered.org/download/) and unzip it. You get a
-folder `MOVIES_HD` with 763 `.mp4` files and `SHA256SUMS.txt`, 4.6 GB. Put it in one of two places:
+folder `MOVIES_HD` with 763 `.mp4` files, `SHA256SUMS.txt` and `VIDEOS-NOTICE.txt` (the videos' terms of
+use), 4.6 GB. Put it in one of two places:
 
 - **inside the game folder** (`<GK2 folder>\MOVIES_HD`). Nothing else to set: this is where the patch looks
   by default.
@@ -66,7 +67,7 @@ folder `MOVIES_HD` with 763 `.mp4` files and `SHA256SUMS.txt`, 4.6 GB. Put it in
 
 If `MOVIES_HD` is somewhere else, add `-HdDir "D:\Games\GK2-HD\MOVIES_HD"`. To check a download before unzipping
 it, save its `.sha256` from the download page next to it and run
-`powershell -ExecutionPolicy Bypass -File .\verify.ps1 -Download "$HOME\Downloads\GK2-Remastered-MOVIES_HD-1.1.3.zip"`.
+`powershell -ExecutionPolicy Bypass -File .\verify.ps1 -Download "$HOME\Downloads\GK2-Remastered-MOVIES_HD-1.2.0.zip"`.
 
 ## 5. Play
 

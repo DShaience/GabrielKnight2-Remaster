@@ -1,7 +1,7 @@
 {
   "name": "Gabriel Knight 2 HD movie remaster",
   "version": "0.1.1",
-  "status": "released 1 Jan 2027: video pack 1.1.3; ScummVM for Windows 0.1.1 (built in public and attested)",
+  "status": "released 1 Jan 2027: ScummVM for Windows 0.1.1 (built in public and attested); video pack 1.2.0 (2 Jan 2027: the same videos, now with their terms of use)",
   "site": "https://gk2remastered.org",
   "download_page": "https://gk2remastered.org/download/",
   "official_sources": [
@@ -76,15 +76,16 @@
     },
     "video_pack": {
       "status": "released",
-      "version": "1.1.3",
+      "version": "1.2.0",
       "unpacks_to": "MOVIES_HD",
-      "checksums": "MOVIES_HD/SHA256SUMS.txt (per movie file, in the pack)",
+      "checksums": "MOVIES_HD/SHA256SUMS.txt (every file in the pack: the movies and VIDEOS-NOTICE.txt)",
+      "terms": "VIDEOS-NOTICE.txt (in this repo, and byte for byte in the pack)",
       "parts": [
         {
-          "file": "GK2-Remastered-MOVIES_HD-1.1.3.zip",
-          "url": "https://downloads.gk2remastered.org/GK2-Remastered-MOVIES_HD-1.1.3.zip",
-          "sha256": "75929ccf742e549a49e9ef2e1237cf2a2ad979f53a7cf624854b3b4e3fabe341",
-          "size_bytes": 4591583922
+          "file": "GK2-Remastered-MOVIES_HD-1.2.0.zip",
+          "url": "https://downloads.gk2remastered.org/GK2-Remastered-MOVIES_HD-1.2.0.zip",
+          "sha256": "87e5a1b1c10dc3a0a75ede8566238f8d1d1a00261f78cddd942effbf42d04781",
+          "size_bytes": 4591585708
         }
       ]
     },

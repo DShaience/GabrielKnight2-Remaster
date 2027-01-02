@@ -3,6 +3,12 @@
 Two things are released: the patched ScummVM (versions 0.x, `manifest.json` → `version`) and the HD video
 pack (`downloads.video_pack.version`).
 
+## Video pack 1.2.0 (2 January 2027)
+
+- Adds `VIDEOS-NOTICE.txt`, the videos' terms of use, also listed in `SHA256SUMS.txt`. The 763 videos are
+  unchanged: the same files, with the same checksums, as in 1.1.3. If you have 1.1.3, you don't need to download
+  again; the notice is also in this repo.
+
 ## ScummVM 0.1.1 (1 January 2027)
 
 - The first public build, same patch as 0.1.0. Built by GitHub Actions with MSYS2 UCRT64 (FFmpeg 9.1, SDL through
